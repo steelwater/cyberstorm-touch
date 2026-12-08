@@ -251,7 +251,7 @@ existing Windows/compatibility setup or manual capture route is available. That
 question is about access to evidence, not reopening the approved reconstruction
 choice. Keep proprietary captures local and report factual comparisons only.
 
-## Verification and handoff
+## Research checkpoint verification and handoff
 
 Local checks on the research branch (repeated for Uplink):
 
@@ -271,8 +271,9 @@ controls, not verification of Milestone 4 movement. Dan then authorized Uplink o
 this research checkpoint.
 
 No new movement tests or manual movement/touch checks have run because movement
-is not implemented. No separate lint/typecheck/build tooling is configured. No
-Android work was performed. This research note is the only repository file change;
+is not implemented. No separate lint/typecheck/build tooling is configured.
+No Android work was performed. At that research checkpoint, this note was the
+only repository file change;
 it contains no original asset payloads or copied game tables. Uplink scope is this
 research note only, targeting `main`; gameplay remains incomplete. No merge, release,
 dependency installation or deployment is included. Remote commit, PR and CI evidence
@@ -283,3 +284,239 @@ existing Milestone 3 branch is retained. The reconstruction choice is resolved.
 Next work is the remaining static trace and
 controlled original-game comparisons; Milestone 4 must not be reported complete.
 An original-game access answer is pending.
+
+
+## HERC movement continuation — 2026-10-06
+
+Dan confirmed PR #4 was merged and requested cleanup followed by movement work on
+a new feature branch. Verified merge `532242c` includes `d63f88e`. With a clean
+working tree, fast-forwarded local `main`, normally deleted only the merged local
+`codex/milestone-4-hercs-movement` branch, and created `codex/herc-movement`.
+The remote research branch and the older Milestone 3 local branch were retained.
+
+LogicPass: implement the verified data contracts and arithmetic independently of
+rendering/input. Preserve the pending original-game evidence gate for movement
+legality, energy exceptions, occupancy and facing. No provisional gameplay behavior
+was authorized. The read-only loader must reject unsupported executables and leave
+the existing archive-only renderer usable without requiring CSTORM.EXE.
+
+Implemented locally:
+
+- `cyberstorm.herc_data.load_herc_definitions(root)` validates the supported executable
+  size/checksum, then reads chassis/drive/reactor/battery definitions and pilot
+  templates. Definition indices retain original stubs; no starting loadout, roster
+  or pilot assignment is invented. Fixed addresses apply only after exact hash
+  validation. The original executable is never executed or modified.
+- `cyberstorm.terrain_data.decode_terrain_movement(data)` reads verified scenario
+  movement fields, supports existing PKX decoding, and preserves the original
+  zero-filled short-resource tail behavior.
+- `cyberstorm.movement_cost.build_movement_costs(...)` accepts already-effective
+  stats, reproduces integer scaling and separate elevation rounding, and computes
+  adjacent costs. It deliberately does not declare destinations legal. Unsupported
+  terrain/overlay indices and height differences are rejected, not approximated.
+  An absent source height is distinct from a valid source elevation of zero.
+- Generated fixtures test definitions, unequal pilot-pointer spacing, corrupt/truncated
+  inputs, the executable identity gate, terrain padding/compression, rounding,
+  mass/drive/piloting effects and invalid cost requests.
+
+Verification: 78 tests passed; compileall passed; the existing battlefield check
+still reports 77 hexes, five objects and 38 frames. Local original-data checks read
+34 chassis, 25 drives, 19 reactors, 33 batteries and 30 pilots. All 23 scenario
+resources decoded. Cost-table construction succeeded for each scenario/chassis
+combination (782 combinations) using explicitly synthetic effective stats; this
+checks data compatibility, not original-game numerical fidelity.
+
+Style/contract review: immutable records, direct verified field names, no alternate
+executable formats, speculative aliases, new dependencies or original asset payloads.
+Renderer/input code is unchanged. No new user-facing movement flow exists to playtest.
+The earlier Milestone 3 playtest remains evidence for that earlier build only.
+
+Remaining: derive effective runtime state, bind gameplay terrain to scene cells,
+reconstruct unit/pilot assignment and placement, resolve energy/occupancy/facing,
+then implement authoritative movement plus UI/animation and desktop/touch playtesting.
+An original-game comparison setup has been requested again on this continuation;
+no answer has yet been supplied. These changes remain local pending the rule evidence;
+no new Uplink, merge or deployment was performed. Milestone 4 gameplay is incomplete.
+Rollback baseline is `532242c`; original data and canonical main remain unchanged.
+
+## Original-game comparison access — 2026-10-06
+
+Dan confirmed the original game runs on his Android tablet through Winlator and
+will perform manual comparisons. He also offered ultrawide feel/layout testing
+and authorized trying the supplied game through CrossOver 25.1.1 on this Mac.
+This resolves availability of a manual original-game evidence source; measured
+movement results have not yet been supplied.
+
+The app named `CrossOver-25.1.1.app` under `~/Applications` actually reports
+26.3.0. A separate copy under `~/Downloads` reports 25.1.1. Created isolated
+Windows XP comparison bottles named `CyberStorm Comparison` (26.3 attempt) and
+`CyberStorm Comparison 25.1.1` (requested version). Existing game bottles were
+not modified. The 26.3 app displayed a 14-day trial notice; no purchase or
+activation was attempted. No app bundle was upgraded or relocated.
+
+The supplied GOG installer started processes but exposed no usable installer
+window through the desktop tools, including after a native Run Command retry.
+Stopped only the task-created stalled bottle processes. Retained both bottles;
+no deletion/cleanup of these new runtime artifacts has been performed.
+
+Copied the extracted game into `C:\CyberStorm` inside the 25.1.1 bottle and launched
+its `CSTORM.EXE` with that working directory. The game process was observed running,
+but desktop tools did not expose a verifiable game window. A desktop-control pipe
+failure occurred; reconnecting restored app inventory but did not expose CyberStorm.
+Asked Dan whether a window/error is visible. Launch session remains running pending
+that answer. This is not evidence that installation, rendering or gameplay works.
+The original research extraction remains separate and untouched.
+
+Next comparison: record HERC/drive/pilot and reactor/battery before and after an
+adjacent level move, then turning and the low-reactor exception. Record Winlator
+version/settings and display resolution, aspect ratio, scaling and letterboxing
+when reporting ultrawide observations. Keep original-game behavior observations
+separate from future Cyber Storm Touch implementation usability feedback.
+
+### CrossOver outcome confirmed by Dan — 2026-10-06
+
+Dan reported force-quitting CSTORM.EXE and CrossOver after seeing only a blank
+screen. His supplied screenshot shows the application window and Game/Battle/Base/Help
+menu bar with a black client area. This confirms window creation, but not successful
+game rendering or gameplay. The cause is undiagnosed; do not attribute it to a
+specific graphics API, missing installer action or game defect without evidence.
+The earlier launch session is no longer a pending successful setup. Leave it stopped.
+Use Dan's working Winlator installation for manual original-game comparisons.
+No numerical movement comparison has yet been received.
+
+## Winlator recording evidence — 2026-10-08
+
+Dan supplied two recordings in the [Testing folder](https://drive.google.com/drive/folders/1K10dSUl2c7FghnT3CLCfsbgCvHS-m93s).
+Reviewed sampled full frames and one-second HUD crops, with exact frames for the
+configuration and rotation controls. Audio was not reviewed. Times below are
+approximate; multiple inputs can occur between sampled frames.
+
+| Source | Duration | Observed sequence |
+| --- | --- | --- |
+| [200738 recording](https://drive.google.com/file/d/1BHznRxgSMzPgYxI2aaTCd455wbZ_YO3F/view) | 45.72 s | Seiki SunFire movement and configuration, then selection of Fast Shadow |
+| [201026 recording](https://drive.google.com/file/d/1gza0e83RC1sYwASoFhHPIS-_0hp9ZHrf/view) | 22.00 s | Seiki SunFire turning and movement, then Fast Shadow actions |
+
+Both files are 1728×1080 (16:10) with black margins around the game. These are
+original-game observations, not an ultrawide acceptance test of Cyber Storm Touch.
+Raw videos, extracted images and disassembly remain ignored local research assets.
+
+### Observed behavior
+
+- In the first recording, Seiki SunFire's lower energy reading is 94 at the start,
+  89 after movement around 6–7 s, and 82 after another movement around 29–30 s.
+  The upper reading remains 120. These are sequence deductions of 5 and 7;
+  exact path steps, terrain/elevation and effective pilot stats are not established,
+  so these values do not yet validate the complete movement equation.
+- The configuration screen around 21 s identifies a Remora, Flexive R1 drive,
+  reinforced left/right legs, Fission 100 reactor and Chemical 120 battery.
+  The displayed 100% component values indicate condition, not current charge.
+  The pilot panel shows Model 101 but does not expose the effective piloting skill.
+- In the second recording, Seiki SunFire starts at 74. During the opening turns
+  it remains on the same hex, changes facing and spends energy. Clockwise and
+  counterclockwise control tooltips are visible. Sampled readings include 69,
+  59, 54 and 44; skipped intermediate values reflect multiple inputs between
+  samples. This supports paid turning in five-point increments for this HERC.
+  Later motion means the entire 74-to-34 sequence cannot be assigned to rotation.
+- Selecting Fast Shadow changes the displayed unit and its energy; this must not
+  be interpreted as Seiki SunFire recharging. The two recordings also have a gap:
+  Seiki's 82 in the first clip is not continuous with 74 at the second clip's start.
+- Neither recording demonstrates depleted-reactor handling, an attempted occupied
+  destination or another clearly rejected move. Those execution rules remain open.
+
+### Rotation reconstruction corroborated by video
+
+The control dispatcher at `0x4430d9` obtains the selected HERC's slot-zero chassis
+record through `0x438374` and stores it in EDI. Clockwise/counterclockwise branches
+at `0x442bee` / `0x442c92` read a signed integer at chassis `+0x27d`, pass it to
+`0x44e360`, and on success change the facing by one of six sectors before calling
+`0x44e420`. The supported original data gives both Remora and Shadow a value of 5.
+This establishes a data-backed manual rotation cost, not a universal constant or
+proof that automatic facing during path traversal charges the same amount.
+
+The energy gate still reaches the unresolved unit `+0x8d` first-action exception
+through `0x44e2c0`; video evidence does not resolve that exception. Earlier statements
+that rotation cost is unverified are superseded for these manual turn controls only.
+
+Narrow implementation: added `ChassisDefinition.rotation_cost` read from `+0x27d`.
+Generated fixtures use distinct synthetic values to prove the reader does not
+hardcode five. No movement/facing input or energy policy was invented. All 78 tests
+and compileall passed; local original-data reads confirmed Remora and Shadow at 5.
+Reviewed the small reader/test change and this evidence update. No dependencies,
+commit, push, merge or release were added. Existing movement work remains local
+on `codex/herc-movement`; rollback baseline remains `532242c`.
+
+Next useful evidence: one continuous sequence showing pilot skill and the same
+HERC's reactor/battery readings while turning/moving until reactor energy is
+insufficient, followed by the attempted action and any message. A separate occupied
+hex attempt would address collision legality. Continue reconstruction before making
+these unresolved rules authoritative in gameplay.
+
+## Winlator energy follow-up — 2026-12-05
+
+[Recording](https://drive.google.com/file/d/1GAZTUV6aCH9CXvquxqOvbgXqkvZccxnq/view).
+Sampled frames of the 153-second recording show the following for Seiki SunFire.
+
+- Around 20–30 s, Model 101 shows Piloting 50%. The configuration view shows
+  Remora and Flexive R1.
+- Around 37–52 s, the adjacent move preview and confirmation show the reactor
+  going from 94 to 89, with the battery staying at 120. Source and destination
+  elevations were not independently established for this sequence.
+- Around 134–145 s, reactor remains at 4 while the clockwise rotation control
+  is highlighted again near 144 s. The highlight alone does not prove
+  that a turn was submitted.
+- Around 145–150 s, the stance control changes from Crouch to Stand on the
+  same hex, and reserves change from 4 reactor / 120 battery to 0 / 114.
+  This is evidence of battery draw for a stance change under low reactor
+  energy. It does not establish the authorization rule for moves or turns.
+
+Added the isolated debit operation in `cyberstorm/movement_energy.py`.
+It charges reactor first and battery for the shortfall, with no partial debit
+when the combined reserves are insufficient. Action legality remains separate.
+The low-reactor movement and rotation gates and occupancy exceptions remain open.
+
+## Reference review and verification — 2026-12-08
+
+Milestone 4 remains in progress. The owner reaffirmed the faithful
+reimplementation objective and declined a redesign. Owner testing stays
+deferred until February 2027.
+
+Sampled twelve frames across the local 1920×1080 Part 1 recording. At 8:00
+the movement controls and battlefield are visible. At 30:00 the pilot skill
+panel is visible. Later footage covers combat and terrain. This is an index
+for finding UI and action sequences. The sampled footage does not establish
+its game build or provide a controlled before/after measurement for movement.
+
+- Supported: definition and terrain readers, adjacent cost arithmetic,
+  chassis-based manual turn cost, and reactor-first debit after authorization.
+- Partial: effective runtime weight and drive, scene-to-terrain binding,
+  automatic facing, and action authorization and occupancy exceptions.
+- February comparison: capture identical unit and loadout before and after
+  a level step, a low-reactor move and turn, and an occupied destination
+  attempt. Record both reserves, facing, position and rejection messages.
+- Implementation boundary: generic simulation infrastructure and compatibility
+  verification can proceed. Recreating this specific game and its assets is
+  outside the assistant's implementation scope. This does not establish a
+  technical impossibility or a legal conclusion about the project.
+
+GitHub CLI rejected the configured credential. The connected GitHub integration
+read the repository and reported push access. Branch and PR creation actions are
+available through the connector, but remote writes were not exercised. No
+credentials were changed. The local MKV is excluded from Git.
+
+## Partial implementation review
+
+[Issue #5](https://github.com/steelwater/cyberstorm-touch/issues/5) tracks this
+increment. The February checklist lives under
+[docs/testing](../testing/february-2027-owner-testing.md).
+
+Native macOS launch and rendering passed for 20 frames at both 1024×768 and
+1680×720. Interactive controls are pending. Original-game comparison remains
+partial and owner playtesting is deferred until February 2027.
+
+The next bounded verification increment is to exercise navigation and picking
+interactively at both sizes. Establish scene-cell identity independently of the
+renderer before adding any simulation adapter. For movement authorization,
+record before/after position, facing and both energy reserves for attempted
+steps and turns below reactor cost. For occupancy, record the occupant team,
+destination and preview/confirmation results. These observations can constrain
+the unresolved gates without introducing provisional behavior.
