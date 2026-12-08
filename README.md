@@ -131,3 +131,7 @@ python3 tools/rbx_probe.py /path/to/data/CYBDATA1.RBX
 extraction instructions, roadmap link, and earlier unknowns as historical evidence.
 The canonical [Milestone 3 Crew Brief](https://docs.google.com/document/d/1EZPYpq-W-xdpwKoIuPqLhAigNUQ4RLYBbWeuNFL-s14/edit)
 sets the current scope.
+
+The [development roadmap](https://docs.google.com/document/d/1MhOmbCskBofRm592bZJAYqpExaWW33bZh1Xu51Up3N8/edit)
+tracks milestone scope. See the [changelog](CHANGELOG.md) and
+[owner testing checklist](docs/testing/february-2027-owner-testing.md).
