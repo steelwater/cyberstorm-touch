@@ -6,8 +6,11 @@ contracts; callers must not infer a legal destination from a cost alone.
 """
 
 from dataclasses import dataclass
+from typing import Mapping
 
 from .herc_data import ChassisDefinition
+from .hexmap import Hex
+from .terrain_binding import TerrainCell
 from .terrain_data import TerrainMovementData
 
 
@@ -33,6 +36,21 @@ class MovementCosts:
                 raise ValueError('unsupported elevation difference')
             cost += self.ascent[difference] if difference >= 0 else self.descent[-difference]
         return max(cost, 1)
+
+
+def adjacent_step_cost(costs: MovementCosts, terrain: Mapping[Hex, TerrainCell],
+                       source: Hex, destination: Hex) -> int:
+    """Price a single geometric step between explicitly bound terrain records."""
+    if source not in terrain or destination not in terrain:
+        raise ValueError('step endpoints must both have terrain records')
+    dx = abs(destination.column - source.column)
+    # Double the row coordinate to express the half-row column stagger.
+    dy = abs(2 * (destination.row - source.row)
+             + destination.column % 2 - source.column % 2)
+    if (dx, dy) not in ((0, 2), (1, 1)):
+        raise ValueError('step endpoints must be adjacent')
+    start, end = terrain[source], terrain[destination]
+    return costs.step(end.terrain, end.overlay, end.elevation, start.elevation)
 
 
 def build_movement_costs(scenario: TerrainMovementData, chassis: ChassisDefinition,
