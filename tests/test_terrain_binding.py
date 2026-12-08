@@ -28,3 +28,8 @@ class TerrainBindingTests(unittest.TestCase):
         for values in ((15, 0, 0), (0, 65, 0), (0, 0, 256), (-1, 0, 0)):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 TerrainCell(*values)
+
+    def test_rejects_a_non_terrain_value_at_a_valid_hex(self):
+        cell = Hex(0, 0)
+        with self.assertRaisesRegex(TypeError, 'must be a TerrainCell'):
+            bind_terrain((cell,), ((cell, None),))

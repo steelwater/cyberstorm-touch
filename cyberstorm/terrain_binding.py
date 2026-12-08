@@ -30,6 +30,8 @@ def bind_terrain(cells: Iterable[Hex],
             raise ValueError(f'terrain record outside battlefield: {cell}')
         if cell in bound:
             raise ValueError(f'duplicate terrain record: {cell}')
+        if not isinstance(terrain, TerrainCell):
+            raise TypeError(f'terrain record for {cell} must be a TerrainCell')
         bound[cell] = terrain
     if missing := expected.difference(bound):
         raise ValueError(f'missing terrain record: {min(missing)}')
