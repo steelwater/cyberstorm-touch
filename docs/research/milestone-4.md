@@ -271,8 +271,9 @@ controls, not verification of Milestone 4 movement. Dan then authorized Uplink o
 this research checkpoint.
 
 No new movement tests or manual movement/touch checks have run because movement
-is not implemented. No separate lint/typecheck/build tooling is configured. No
-Android work was performed. At that research checkpoint, this note was the only repository file change;
+is not implemented. No separate lint/typecheck/build tooling is configured.
+No Android work was performed. At that research checkpoint, this note was the
+only repository file change;
 it contains no original asset payloads or copied game tables. Uplink scope is this
 research note only, targeting `main`; gameplay remains incomplete. No merge, release,
 dependency installation or deployment is included. Remote commit, PR and CI evidence
