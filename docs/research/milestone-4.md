@@ -520,3 +520,17 @@ record before/after position, facing and both energy reserves for attempted
 steps and turns below reactor cost. For occupancy, record the occupant team,
 destination and preview/confirmation results. These observations can constrain
 the unresolved gates without introducing provisional behavior.
+
+## Scene terrain identity follow-up
+
+[Issue #5](https://github.com/steelwater/cyberstorm-touch/issues/5).
+Native SDL event checks passed at 1024×768 and 1680×720 for click selection,
+wheel zoom, drag panning and reselecting the same hex. Every one of the 77
+diagnostic terrain placements matched a unique hex origin. These checks used
+simulated desktop input. Owner playtesting remains deferred until February 2027.
+
+The internal terrain binding uses explicit hex coordinates and validates full
+coverage, duplicate records and index bounds. The diagnostic scene's tile art
+does not supply scenario terrain indices. A verified source map and coordinate
+correspondence are still needed to populate the binding with original data.
+Movement authorization remains unresolved.
