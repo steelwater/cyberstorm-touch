@@ -560,3 +560,20 @@ Until then, explicit synthetic records can exercise cost lookup.
 The step lookup regression covers all six geometric neighbor directions from
 even and odd columns, with other in-bounds cells rejected. This verifies
 coordinate handling independently of scenario correspondence and action legality.
+
+### Local scenario source inventory
+
+Rechecked the installed quick-start candidates after PR #10. The local GOG 1.1
+installation contains 131 CBM files and 14 CBS files with the previously observed
+CYB envelope. Each is 30,003 bytes. The little-endian field at byte 12 is 3 for all
+CBM files and 2 for all CBS files. SAMPLE.CBM and the numbered QSTART files provide
+local candidates for compatibility checks. This confirms the inventory sample
+classes; it does not locate map cells or establish that a CBM/CBS payload uses the
+same layout as the 12-byte runtime cell structure.
+
+The next comparison needs the identity of a loaded candidate and independently
+known map dimensions and coordinates, including a landmark in each column
+parity and one at a boundary. File size, header class and artwork identity cannot
+provide that evidence. Scenario import remains unavailable until the on-disk
+record layout and coordinate correspondence are verified. Owner testing remains
+deferred until February 2027.
