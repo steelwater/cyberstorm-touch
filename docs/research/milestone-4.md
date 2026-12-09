@@ -534,3 +534,12 @@ coverage, duplicate records and index bounds. The diagnostic scene's tile art
 does not supply scenario terrain indices. A verified source map and coordinate
 correspondence are still needed to populate the binding with original data.
 Movement authorization remains unresolved.
+
+### Adjacent step cost lookup
+
+The internal lookup uses the established odd-column grid and explicit terrain
+records at both endpoints. It prices the destination terrain and overlay with
+the signed elevation change. It rejects missing cells, same-cell requests and
+non-neighbor destinations. It provides an arithmetic result independent of
+occupancy, energy authorization or facing. Original scenario coordinates still
+need verification before populating the binding.

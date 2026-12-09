@@ -4,7 +4,9 @@ import struct
 import unittest
 
 from cyberstorm.herc_data import ChassisDefinition
-from cyberstorm.movement_cost import build_movement_costs
+from cyberstorm.hexmap import Hex
+from cyberstorm.movement_cost import MovementCosts, adjacent_step_cost, build_movement_costs
+from cyberstorm.terrain_binding import TerrainCell, bind_terrain
 from cyberstorm.terrain_data import TerrainMovementData, decode_terrain_movement
 from test_readers import pkx
 
@@ -81,3 +83,24 @@ class MovementCostTests(unittest.TestCase):
         for stats in (dict(effective_mass=99), dict(effective_drive=-1), dict(piloting=100)):
             with self.subTest(stats=stats), self.assertRaises(ValueError):
                 self.costs(**stats)
+
+
+class AdjacentStepCostTests(unittest.TestCase):
+    def test_uses_destination_terrain_and_directional_elevation(self):
+        low, high = Hex(0, 1), Hex(1, 0)
+        terrain = bind_terrain((low, high), (
+            (high, TerrainCell(1, 1, 1)), (low, TerrainCell(0, 0, 0))))
+        costs = MovementCosts((3, 5), (0, 2), (0, 4), (0, 1))
+        self.assertEqual(adjacent_step_cost(costs, terrain, low, high), 11)
+        self.assertEqual(adjacent_step_cost(costs, terrain, high, low), 4)
+
+    def test_rejects_missing_cells_and_nonadjacent_steps(self):
+        start, distant = Hex(0, 0), Hex(1, 1)
+        record = TerrainCell(0, 0, 0)
+        terrain = bind_terrain((start, distant), ((start, record), (distant, record)))
+        costs = MovementCosts((3,), (0,), (0,), (0,))
+        for dest in (start, distant):
+            with self.subTest(dest=dest), self.assertRaisesRegex(ValueError, 'adjacent'):
+                adjacent_step_cost(costs, terrain, start, dest)
+        with self.assertRaisesRegex(ValueError, 'both have terrain records'):
+            adjacent_step_cost(costs, terrain, start, Hex(0, 1))
