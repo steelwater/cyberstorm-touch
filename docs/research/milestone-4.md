@@ -543,3 +543,20 @@ the signed elevation change. It rejects missing cells, same-cell requests and
 non-neighbor destinations. It provides an arithmetic result independent of
 occupancy, energy authorization or facing. Original scenario coordinates still
 need verification before populating the binding.
+
+### Scenario coordinate evidence gate
+
+The representative scene manifest provides an authored 11×7 rectangle and
+references S1P1 artwork. It contains no source map identity, crop origin or
+coordinate transform. Scene assembly assigns artwork frames using column and
+row, so a reused frame cannot identify a unique scenario cell.
+
+Before populating the terrain binding, verify a source map and its dimensions,
+record order, coordinate origin and stagger against independently identified
+cells. Include landmarks spanning both column parities and the map boundary,
+and distinguish the original no-source sentinel from actual cell coordinates.
+Until then, explicit synthetic records can exercise cost lookup.
+
+The step lookup regression covers all six geometric neighbor directions from
+even and odd columns, with other in-bounds cells rejected. This verifies
+coordinate handling independently of scenario correspondence and action legality.

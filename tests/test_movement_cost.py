@@ -104,3 +104,22 @@ class AdjacentStepCostTests(unittest.TestCase):
                 adjacent_step_cost(costs, terrain, start, dest)
         with self.assertRaisesRegex(ValueError, 'both have terrain records'):
             adjacent_step_cost(costs, terrain, start, Hex(0, 1))
+
+    def test_prices_all_six_neighbors_from_even_and_odd_columns(self):
+        costs = MovementCosts((3,), (0,), (0,), (0,))
+        record = TerrainCell(0, 0, 0)
+        for source, neighbors in (
+            (Hex(2, 2), {Hex(2, 1), Hex(2, 3), Hex(1, 1), Hex(1, 2),
+                         Hex(3, 1), Hex(3, 2)}),
+            (Hex(3, 2), {Hex(3, 1), Hex(3, 3), Hex(2, 2), Hex(2, 3),
+                         Hex(4, 2), Hex(4, 3)}),
+        ):
+            cells = tuple(Hex(x, y) for x in range(1, 5) for y in range(1, 4))
+            terrain = bind_terrain(cells, ((cell, record) for cell in cells))
+            for destination in cells:
+                with self.subTest(source=source, destination=destination):
+                    if destination in neighbors:
+                        self.assertEqual(adjacent_step_cost(costs, terrain, source, destination), 3)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'adjacent'):
+                            adjacent_step_cost(costs, terrain, source, destination)
