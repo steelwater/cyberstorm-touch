@@ -712,3 +712,87 @@ landmarks. Dimensions, origin, ordering, stagger and landmarks remain
 UNVERIFIED. Explicit guest load remains unconfirmed. Desktop interaction
 was NOT RUN due to the previous input failure. Original comparison is PARTIAL.
 Owner testing is DEFERRED until February 2027.
+
+### Issue #13 — post-load terrain initialization (15 December 2026)
+
+The quick-start filename alone cannot identify a battlefield. The traced
+path selects a world separately and builds terrain from a SCAPE resource
+with clock-derived random state. Explicit QS012 guest load is **unconfirmed**.
+This trace uses the GOG 1.1 CSTORM.EXE and QSTART/QS012.CBS identified
+above. Addresses are executable virtual addresses. Field offsets are hex.
+
+| Stage | Evidence and cross-check |
+| --- | --- |
+| Menu | 0x41D0CF–0x41D17C writes independent selections at +54 and +58. Calls at 0x402688 and 0x405163 pass the record starting at +4C. Its +0C formats the filename, while +08 is read at 0x44108B after loading. |
+| Mission | 0x4410E9–0x441185 splits an ordinary world index into system and planet, initializes the slot at state +320 and selects slot 9. At 0x452591 the slot address agrees because 8 + 9 × 0x58 = 0x320. The file index is stored separately at slot +34. |
+| World | 0x465726–0x465734 and 0x4654CC–0x465513 both recover the flat index from the system base and planet. 0x43B74C reads WORLDS.DAT and copies 104 bytes at 104 × index on the ordinary path. The special case for 99 is excluded. |
+| Timing | 0x46554C stores GetTickCount() + 1 at slot +14 via 0x47ABC0 and import 0x515244. 0x45267A calls 0x462E3C, which copies 22 words of four bytes each to context +04. At 0x462EEE–0x462EFC context +18 accompanies world 0x4C9234 and map 0x4D3594 into 0x434770. |
+| Terrain | 0x434783 adds 0x45 to the timing input and stores it at 0x51445C. World +04 feeds 0x4336D0. Byte +0F selects SCAPE by number. Values below 99 take 0x431F40 then 0x432100, others take 0x432160. Both paths format scape%d.dat, call 0x431BA0 (signature check at 0x431BE0) and invoke 0x42F540. |
+| Sampling | Both paths pass the random state to helpers (0x431FD5 and 0x432211). On the lower path a conditional loop writes to buffer +98 at 0x43200D. 0x432050 samples that buffer using scaled, bounded coordinates with x as the major axis. 0x43482D–0x43486C halves doubled y before sampling and writes the upper three sample bits to runtime cell byte +01. |
+
+The two storage orders matter. The sampling buffer uses x × side + row.
+The destination advances **x first**. Neither establishes serialized CBS
+cell order. The timing input can affect generation, but the trace does
+not establish which landmarks change between runs.
+
+#### Reproduce the resource checks
+
+GOG 1.1 CYBDATA1.RBX SHA-256
+`9d1f0dd01b8a957e71b65bca22057cd76afc3d7111002e58f2b4114970712538`.
+Run from the checkout with the local installation. The system counts at
+0x4A3C54 cover 23 ordinary indices. The remaining bytes of WORLDS.DAT
+are outside this check. All 23 ordinals matched and all 15 distinct
+resource names resolved with the expected signature.
+
+```python
+from hashlib import sha256
+from cyberstorm.installation import Installation
+
+with Installation("local-research/gog-1.1") as game:
+    archive = game.archive("CYBDATA1.RBX")
+    worlds = archive.read("WORLDS.DAT")
+    assert len(worlds) == 2608
+    assert sha256(worlds).hexdigest() == "f1e787e5da89a274ec707181cca6c2d6b47db3d33e93dde32c351804754f3923"
+    selectors = set()
+    for index in range(23):
+        start = 104 * index
+        assert int.from_bytes(worlds[start+4:start+8], "little") == index
+        selectors.add(worlds[start+15])
+    assert len(selectors) == 15
+    for number in selectors:
+        assert archive.read(f"SCAPE{number}.DAT")[:4] == b"\x88" * 4
+```
+
+#### Runtime geometry and QS012 limits
+
+0x44B1B8–0x44B1C4 passes radius 31 for 0x4D3594. 0x42AE35–0x42AEC8
+derives span 63, shift 6, stride 64 and count 4032. The fill loop at
+0x4347E1–0x434878 visits 12-byte slots 1 through 4031. For each index
+`i`, 0x42B290 gives `x = (i - 1) & 63`, `row = (i - 1) >> 6` and
+`y = 2 * row + (x & 1)`. With absolute differences dx and dy from
+(31, 63), 0x42B230 returns zero when `max(dx, (dx + dy) // 2) > 31`.
+Otherwise it returns `1 + x + 64 * (y >> 1)`.
+
+Enumerating that range and checking the inverse returned 2,977 in-radius
+slots, matching 1 + 3 × 31 × 32. The center round-tripped at 2016.
+Slots 32 and 4000 give (31, 1) and (31, 125) in doubled coordinates.
+These are arithmetic checks only.
+
+| QS012 question | Status | Verified runtime evidence and missing link |
+| --- | --- | --- |
+| Dimensions | PARTIAL | Radius 31 and padded stride 64 at initialization. No captured QS012 instance. |
+| Origin | PARTIAL | Slot 1 maps to (0, 0) outside the mask. Screen orientation unknown. |
+| Record order | PARTIAL | Runtime slots advance across rows. No serialized QS012 cell array identified. |
+| Column stagger | PARTIAL | Odd columns add one doubled unit. Screen direction unconfirmed. |
+| Landmarks | UNVERIFIED | No world and timing input paired with observed terrain. |
+
+Next trace the SCAPE header reads at 0x431BA0 through the allocation
+of the sampled buffer. Check offsets and size bounds against every
+referenced resource before adding a reader. Stop before attaching any
+map to QS012 without a confirmed selection, matching generation state
+and independent landmarks on both parities and a boundary.
+
+Local checks passed for 90 tests, compilation and 14 CBS plus 131 CBM
+envelopes and digests. Desktop interaction was NOT RUN because guest input
+remains unreliable. Original comparison is PARTIAL. Owner/device testing
+is DEFERRED until February 2027.
