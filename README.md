@@ -135,3 +135,8 @@ sets the current scope.
 The [development roadmap](https://docs.google.com/document/d/1MhOmbCskBofRm592bZJAYqpExaWW33bZh1Xu51Up3N8/edit)
 tracks milestone scope. See the [changelog](CHANGELOG.md) and
 [owner testing checklist](docs/testing/february-2027-owner-testing.md).
+
+With a full GOG 1.1 installation, run
+`python3 -m tools.verify_local /path/to/data --quickstarts` to check the
+distributed CBS and CBM files against the original inventory. This reads the
+file headers, lengths and trailers and verifies SHA-256 checksums.

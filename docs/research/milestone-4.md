@@ -682,3 +682,33 @@ Original-game comparison — PARTIAL. Owner/device testing — DEFERRED until
 February 2027.
 
 Automated verification — PASS. All 89 tests and compilation passed.
+
+### Issue #13 follow-up — quick-start dispatch and stream boundaries
+
+For the executable and QS011–013 hashes above, the filename format at
+0x48B1B6 is referenced at 0x441034. The decimal index comes from the
+caller record at +0x0C. Index 12 formats QS012.CBS. The successful path
+passes the filename and zero to 0x478D52 at 0x44107C. On success the caller
+continues through 0x465525 and 0x4656A4 at 0x44115F and 0x441176.
+
+| File range (exclusive end) | Evidence |
+| --- | --- |
+| [0, 60) | 0x478E96 calls 0x476D78, which requests 0x3C bytes and checks CYB: and version. |
+| [60, 29999) | 0x478F85 calls 0x43ECF8. At 0x43ED09–1C the read and length check both use 0x74F3. Loops use 126-byte strides with body-relative counts at +0x131B and +0x6FBF. QS012 has 20 and 12 respectively. |
+| [29999, 30003) | 0x479448–5A requests four bytes and 0x479486 checks END:. The writer independently orders header, state, optional battle and trailer at 0x478C57–83. |
+
+The intervening battle reader at 0x452340 returns immediately when its
+context's first word is zero. Otherwise it requires 0x111D bytes before
+the map reader at 0x45239E. The distributed files leave exactly four bytes
+after state. This excludes a separate complete appended battle map in this
+stream layout. The earlier size-only candidates fall inside other sections.
+The state block could still hold a key, generation inputs or compact data.
+
+The optional local check compares each manifest-listed file's envelope and
+digest. It covers the supplied distribution only. The next evidence needed
+is a data-flow link from the post-load mission setup to a resource or generator
+selector. Stop before assigning coordinates without that link and independent
+landmarks. Dimensions, origin, ordering, stagger and landmarks remain
+UNVERIFIED. Explicit guest load remains unconfirmed. Desktop interaction
+was NOT RUN due to the previous input failure. Original comparison is PARTIAL.
+Owner testing is DEFERRED until February 2027.

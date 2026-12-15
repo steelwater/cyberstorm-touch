@@ -8,3 +8,4 @@
   battlefield viewer continues to provide navigation and hex selection.
 - Internal terrain binding with explicit hex coordinates and coverage checks.
 - Internal adjacent step cost lookup for explicitly bound terrain records.
+- Optional local verification of distributed GOG 1.1 quick-start files.
