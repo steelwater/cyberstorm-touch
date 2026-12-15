@@ -577,3 +577,52 @@ parity and one at a boundary. File size, header class and artwork identity canno
 provide that evidence. Scenario import remains unavailable until the on-disk
 record layout and coordinate correspondence are verified. Owner testing remains
 deferred until February 2027.
+
+### QS012 candidate check — 2026-12-11
+
+Issue #5 follow-up after PR #11. Resuming the existing Windows 98 UTM session
+showed the original battlefield with Nautilus selected. A case-insensitive
+literal search across the 145 installed CBM/CBS candidates found that name only
+in `QSTART/QS012.CBS`. A text match identifies a candidate, not the active save:
+the name alone cannot establish which file the VM loaded.
+
+The guest displayed a black client area with its menu bar after an attempt
+to inspect the Game menu. Keyboard retries did not restore the map. No
+verified map dimensions or absolute landmark coordinates were obtained.
+The visible region did not show the full map boundary.
+
+To verify QS012, load that exact file in a working guest, identify all
+map boundaries and the coordinate origin, and compare landmarks on opposite
+column parities and at an edge with independently decoded source records.
+Scenario import and movement authorization remain pending. Owner testing
+remains deferred until February 2027.
+
+### QS012 source comparison — 2026-12-15
+
+Explicitly opened the local QSTART/QS012.CBS for static analysis. Its size
+and SHA-256 match the [GOG manifest](gog-1.1/file-manifest.csv). Offsets
+below are zero-based file positions. The earlier guest pilot transcription
+“Kapsar” is uncertain. The file contains Kaesar at 6219, and the guest
+label is consistent with that spelling. QS010 also contains Kaesar.
+
+The twelve consecutive unit name fields beginning at 12519 are spaced
+267 bytes apart and end with Nautilus at 15456. The range [15716, 28539)
+contains 12,823 zero bytes. The next nonzero byte is exactly 60 strides
+from 12519. This supports reserved roster space as a hypothesis. Treating
+the whole file as an array of runtime map cells would include these names
+and unused space. A separate map source or runtime generation remains possible.
+
+The VM resumed to the existing battlefield. A shortcut attempted during
+load-menu access changed Nautilus facing and the lower reading from 505
+to 480. The upper reading stayed at 577. No load dialog or filename was
+confirmed. Exclude this session from measurements of the QS012 initial state.
+
+| Question | Evidence still needed |
+| --- | --- |
+| Dimensions and origin | A confirmed QS012 load and measured outer bounds with a known coordinate reference |
+| Record ordering | An identified map data source and consecutive records matched across a row or column boundary |
+| Stagger | Independent comparisons of neighboring even and odd columns |
+| Landmarks | Identifiable features on both parities and at an edge matched to source cells |
+
+All four checks remain open. The diagnostic viewer's 11×7 grid and
+odd-column convention supply no independent evidence for QS012.
