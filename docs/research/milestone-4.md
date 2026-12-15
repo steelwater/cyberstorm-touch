@@ -626,3 +626,59 @@ confirmed. Exclude this session from measurements of the QS012 initial state.
 
 All four checks remain open. The diagnostic viewer's 11×7 grid and
 odd-column convention supply no independent evidence for QS012.
+
+### Issue #13 — QS012 source alternatives, 2026-12-15
+
+[Continuation brief](https://github.com/steelwater/cyberstorm-touch/issues/13).
+The explicit guest load remains **unconfirmed**. The previous shortcut
+changed live state. That fails the reliable-input condition for another
+attempt, so this pass used read-only file comparisons. The resumed battle
+was excluded from all coordinate and initial-state checks.
+
+The following local GOG 1.1 files identify this investigation. Hashes are SHA-256.
+
+| File | Digest |
+| --- | --- |
+| CSTORM.EXE | `b9d950fe3682885943ae1e7fe1b68a1b1e7b9b0c6d44fa426459eb879965b181` |
+| QSTART/QS011.CBS | `7b00e0cb626c887c1df228785a0e33b7fd6e7c256f2f26ffd0209ed0c78dea2c` |
+| QSTART/QS012.CBS | `c6a75576e544ceacb4a81aa974e93d9afcc7649c1b95a75bc9e0eefb2fa10693` |
+| QSTART/QS013.CBS | `eefcd3a6c54ab08a09410e4615c0420b332b82360635cb95800a67bbcc654b63` |
+
+| Candidate | Reproducible observation | Interpretation limit |
+| --- | --- | --- |
+| Serialized map | Call at executable VA 0x45239E to 0x42B640. The reader takes 64 bytes, compares the word at +0x28 (four bytes) with a preexisting count, then reads 12 and 8 bytes per entry in separate arrays, each with count + 1 entries. Both reads check their lengths. | The caller passes the same stream to 0x433550 at 0x4523AC. Later data is plausible. The extra entry alone cannot identify a coordinate origin. |
+| Separate resource | Case-insensitive ASCII scan of all 14 QS*.CBS found no .DAT, .CBM or PKX: literal. QS011 through QS013 also lack .MAP. | Numeric keys, names without extensions and other encodings remain possible. |
+| Runtime generation | Resource call at 0x4347A2 precedes comparison of a runtime byte at +0x0F with 99. The two branches call 0x431F40 or 0x432160. Both reach 0x42F540 at 0x431F97 and 0x43228B. | A generation path exists. The link between a QS012 field and this runtime selector is unresolved. |
+
+**Size-only falsification test.** For each byte offset s from zero through
+file length minus 84 inclusive, read unsigned little-endian N at s + 40.
+Require N > 0. Compute end = s + 64 + 20 × (N + 1). Counts for end at or
+before EOF were 1,166 / 1,189 / 1,194 for QS011 / QS012 / QS013 respectively.
+Zero positive counts ended exactly at EOF. This rejects only an unwrapped,
+nonempty block in this layout occupying the file suffix. Accepting an empty
+block would give the same spurious match at 29,919 in each file. The largest
+fitting count in each was 1,360 at s = 2,571. This is a size bound on the
+observed candidates, with no independent evidence of a grid there.
+
+The four-byte values at file offsets 0x58, 0x5C, 0x60, 0x64 and 0x68
+match across QS011–013. The corresponding field at 0x40 varies (82, 93,
+102). The shared fields do not uniquely identify a map or its dimensions.
+
+| QS012 property | Status | Missing discriminating evidence |
+| --- | --- | --- |
+| Dimensions | UNVERIFIED | A verified map count and independently derived width and height |
+| Origin | UNVERIFIED | A boundary tied to a known source cell, including whether index zero is reserved |
+| Record order | UNVERIFIED | Consecutive cells across a verified row or column break to distinguish traversal axes and reversal |
+| Column stagger | UNVERIFIED | Neighbors across even and odd columns with independent vertical positions |
+| Landmarks | UNVERIFIED | Two identifiable interior features on different parities and a boundary feature from a confirmed load |
+
+Next trace the quick-start dispatcher to the first map initialization call.
+Stop before decoding cells unless the stream position and preexisting count
+can be tied to QS012, or a generation call can be tied to verified input
+fields. The viewer's 11×7 rectangle supplies neither. No parser is justified.
+
+Desktop interactive verification — BLOCKED by unreliable guest input.
+Original-game comparison — PARTIAL. Owner/device testing — DEFERRED until
+February 2027.
+
+Automated verification — PASS. All 89 tests and compilation passed.
