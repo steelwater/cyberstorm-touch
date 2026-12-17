@@ -85,3 +85,23 @@ def inspect_battle_prefix(data):
     timing, = struct.unpack_from('<I', data, mission + 0x18)
     file_index, = struct.unpack_from('<I', data, mission + 0x38)
     return BattlePrefix(map_offset, mission, world, system, planet, timing, file_index)
+
+
+@dataclass(frozen=True)
+class SlotComparison:
+    selection: int
+    differing_offsets: tuple[int, ...] | None
+
+
+def compare_selected_slot(data):
+    """Compare the saved slot with its mission copy, without inferring provenance."""
+    prefix = inspect_battle_prefix(data)
+    state = 60
+    selection, = struct.unpack_from('<h', data, state + 0x410)
+    # The normal selector accepts 0–8. Quick start writes 9 directly.
+    if not 0 <= selection <= 9:
+        return SlotComparison(selection, None)
+    slot = state + 8 + selection * 0x58
+    copy = prefix.mission_offset + 4
+    differences = tuple(i for i in range(0x58) if data[slot + i] != data[copy + i])
+    return SlotComparison(selection, differences)

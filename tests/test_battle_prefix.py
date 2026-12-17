@@ -1,7 +1,7 @@
 import struct
 import unittest
 
-from tools.battle_prefix import BattlePrefix, inspect_battle_prefix
+from tools.battle_prefix import BattlePrefix, SlotComparison, compare_selected_slot, inspect_battle_prefix
 
 
 def fixture(extra=False, units=()):
@@ -67,3 +67,32 @@ class BattlePrefixTests(unittest.TestCase):
             struct.pack_into('<I', data, offset, value)
             with self.subTest(offset=offset), self.assertRaises(ValueError):
                 inspect_battle_prefix(data)
+
+
+class SlotComparisonTests(unittest.TestCase):
+    def test_only_the_selected_slot_is_compared_in_both_battle_layouts(self):
+        for selection, start, extra in ((0, 68, False), (8, 772, True), (9, 860, True)):
+            with self.subTest(selection=selection):
+                data = fixture(extra)
+                struct.pack_into('<h', data, 1100, selection)
+                mission = len(data) - 168
+                data[start:start + 88] = data[mission + 4:mission + 92]
+                data[start + 88] = 1
+                data[mission + 92] = 2
+                self.assertEqual(compare_selected_slot(data), SlotComparison(selection, ()))
+
+    def test_differences_are_slot_relative_and_include_the_last_byte(self):
+        data = fixture(True, [(0, 0, 267)])
+        struct.pack_into('<h', data, 1100, 9)
+        data[860:948] = data[-164:-76]
+        for offset in (0, 4, 20, 52, 87):
+            data[860 + offset] ^= 1
+        self.assertEqual(compare_selected_slot(data), SlotComparison(9, (0, 4, 20, 52, 87)))
+
+    def test_unsupported_selections_do_not_alias_other_state_or_skip_validation(self):
+        data = fixture()
+        for selection in (-32768, -9, -1, 10, 32767):
+            struct.pack_into('<h', data, 1100, selection)
+            self.assertEqual(compare_selected_slot(data), SlotComparison(selection, None))
+            with self.assertRaises(ValueError):
+                compare_selected_slot(data[:-1])

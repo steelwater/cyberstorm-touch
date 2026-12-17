@@ -929,3 +929,32 @@ testing remains DEFERRED until February 2027. Next compare the selected
 state slot and mission copy against a confirmed active save and check
 independent landmarks across both parities and a boundary. Stop before
 binding terrain to gameplay without that evidence.
+
+#### PR #17 review follow-up — comparing the selected slot
+
+The signed selection at file offset 1100 (60 + 0x410) needs a separate
+bounds check. At 0x440DEA–0x440DFD the ordinary setter accepts 0 through
+8 and substitutes zero otherwise. The quick-start path writes 9 directly
+at 0x441185. Slot 9 spans file bytes [860, 948), ending exactly where
+state +0x378 begins. At 0x43D768 the program also writes −1. The special
+−9 argument at 0x441216 selects a separate copy at state +0x3A4 in
+that routine. Neither negative value establishes a selected array slot.
+
+Call `tools.battle_prefix.compare_selected_slot(data)` on the same bytes
+as the prefix check. It validates the prefix first, then compares all 88
+bytes at 68 + 88 × selection with mission [4, 92). The independent copy
+at 0x43EF92–0x43EFAB corroborates the source address and 22-word length.
+The result contains the signed selection and zero-based differing byte
+offsets relative to the slot. An empty tuple means byte equality. A
+selection outside 0–9 returns `None` for the offsets. No fallback slot
+is substituted. A difference is evidence to investigate, not a reason
+to reject the save.
+
+For a future confirmed capture, record the file digest, build, explicit
+selection and whether play had begun. Check offsets 0, 4, 20 and 52
+(system, planet, timing and file field, each four bytes) alongside the
+remaining bytes. Even complete equality cannot identify QS012 by itself.
+Compare two independent interior landmarks of opposite column parity
+and one boundary landmark against the same capture before binding cells.
+The available references yielded no confirmed active save. Positive
+comparisons remain synthetic and the QS012 evidence status is unchanged.

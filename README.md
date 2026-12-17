@@ -147,6 +147,8 @@ counts by calculated allocation size without generating terrain. See the
 [research notes](docs/research/milestone-4.md) for scope and exceptions.
 
 The internal `tools.battle_prefix` helper checks the portion of a GOG 1.1
-active-battle save through its mission record. Successful reads have been
+active-battle save through its mission record. Its `compare_selected_slot`
+function reports byte differences between the selected state slot and the
+saved mission copy when the selection is supported. Successful reads have been
 tested with synthetic fixtures only. It does not load a playable battle or
 validate the rest of the save.
