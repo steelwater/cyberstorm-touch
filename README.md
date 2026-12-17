@@ -145,3 +145,8 @@ Run `python3 -m tools.verify_local /path/to/data --scapes` to check the
 SCAPE layouts referenced by ordinary GOG 1.1 worlds. It reports resource
 counts by calculated allocation size without generating terrain. See the
 [research notes](docs/research/milestone-4.md) for scope and exceptions.
+
+The internal `tools.battle_prefix` helper checks the portion of a GOG 1.1
+active-battle save through its mission record. Successful reads have been
+tested with synthetic fixtures only. It does not load a playable battle or
+validate the rest of the save.

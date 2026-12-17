@@ -869,3 +869,63 @@ with a generated map. Stop before assigning QS012 coordinates without
 matching provenance and independent landmarks. Desktop interaction was
 NOT RUN due to unreliable guest input. Original comparison remains PARTIAL
 and owner/device testing remains DEFERRED until February 2027.
+
+### Issue #13 — active-battle save boundaries (17 December 2026)
+
+The traced writer persists the current map and a copy of the mission
+inputs in the same active-battle stream. The map can reflect changes
+during play. The saved timing field alone cannot establish a pristine
+generated battlefield. An explicit QS012 load remains **unconfirmed**.
+
+Rechecked the GOG 1.1 executable and QSTART/QS012.CBS hashes above.
+All 14 CBS and 131 CBM files in that distribution have mode zero and
+version 0xCA54. None supplies a positive active-battle fixture. No active
+save was found in the local research or reference folders. The following
+is static evidence from the paired writer and reader, checked with
+synthetic records. Addresses refer to the same executable as above.
+All lengths are bytes and ranges exclude their end.
+
+| Stream position | Evidence and cross-check |
+| --- | --- |
+| [0, 60) | 0x478BE3–0x478C35 sets active mode 1 at +8 and kind 2 or 3 at +12. 0x476D44 and 0x476D78 select version 0xEB88 at 0x4A4240 for nonzero mode. 0x478EF2 tests mode 1 on the normal load path. |
+| [60, 29999) | 0x43EDF0 writes the same 0x74F3 state bytes read by 0x43ECF8. The signed 16-bit selection at state +0x410 indexes slots at +8 with stride 0x58 (0x452591). |
+| [29999, 34380) | 0x4524C0 and 0x452340 transfer runtime [0x10, 0x112D). At 0x44B350 the world ordinal goes to runtime +0x2D6, hence file offset 30709. 0x45240A uses it for the world lookup on restore. Runtime +0x10F1 at file offset 34320 gates extra blocks. |
+| Three variable sections | Each begins with a four-byte count. 0x456320/0x4563D0 transfer 152 bytes per unit plus the tails below. 0x457200/0x457250 transfer 111 bytes per record for counts below 250. 0x460040/0x4600E0 transfer 67 per record for counts below 500. |
+| Map at A | 0x452525/0x45239E call 0x42B6F0/0x42B640. Relative ranges [0, 64), [64, 48460), [48460, 80724) contain the header and two separate arrays of 4,033 records each, first 12 then 8 bytes wide. |
+| A + 80724 | 0x4335D0/0x433550 transfer a four-byte count and two arrays of count + 1 bytes. 0x44B8FE binds the map, 0x432FE9 copies its count. Each block occupies 8,070 bytes. |
+| Optional extension | 0x460F50/0x460E50 transfer nine more such blocks, 0x120 bytes and three four-byte words when the gate is nonzero. |
+| Mission at A + 88794 or A + 161724 | 0x452554/0x4523CD pass 0x4DD0C0 to 0x462D9A/0x462D31. Both transfer 0xA8 bytes before calling further serializers. The helper stops here. |
+
+Unit allocation at 0x456200 reserves 0xED80 bytes for 400 records.
+A signed value at unit +0x10 at or below −9999 adds 267 and 126 bytes.
+Zero adds only 267. A nonzero four-byte field at +0x52 independently
+adds 1,172 bytes. The helper uses it solely as a presence flag and never
+dereferences saved pointers. A fixed map offset would miss these tails.
+
+The constructor at 0x42AE35–0x42AF15 and the reader's comparison at
+0x42B677 independently constrain the count to 4,032 for this layout.
+The helper checks geometry before advancing. The first array starts at
+A + 64 and keeps slot zero. For an in-mask doubled coordinate, the byte
+offset is A + 64 + 12 × (1 + x + 64 × (y >> 1)). The terrain initialization
+write identified earlier is one byte further in. The final extra slot's
+purpose remains unknown. No screen or landmark mapping follows from this.
+
+At 0x452674–0x45267A and 0x462E44–0x462E50 the selected 88-byte slot
+is copied into mission +4. This places system and planet at +4 and +8,
+the timing input at +0x18 and the quick-start number at +0x38 on the
+quick-start path. The timing offset agrees with 0x462EEE. The helper
+reports these raw values separately. A file index of 12 alone cannot
+establish that the player selected QS012 or that the inputs stayed unchanged.
+
+Reproduce with `python3 -m unittest discover -s tests -p test_battle_prefix.py`.
+Synthetic tests cover both mission offsets, unit tails, geometry, parity,
+row order, count limits and truncation. The helper accepts an incomplete
+suffix by design. It cannot certify a complete save.
+
+QS012 dimensions, origin, record order and stagger remain PARTIAL.
+Landmarks remain UNVERIFIED. Desktop interaction was NOT RUN due to
+unreliable guest input. Original comparison is PARTIAL. Owner/device
+testing remains DEFERRED until February 2027. Next compare the selected
+state slot and mission copy against a confirmed active save and check
+independent landmarks across both parities and a boundary. Stop before
+binding terrain to gameplay without that evidence.
