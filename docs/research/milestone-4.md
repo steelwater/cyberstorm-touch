@@ -796,3 +796,76 @@ Local checks passed for 90 tests, compilation and 14 CBS plus 131 CBM
 envelopes and digests. Desktop interaction was NOT RUN because guest input
 remains unreliable. Original comparison is PARTIAL. Owner/device testing
 is DEFERRED until February 2027.
+
+### Issue #13 — SCAPE layout and terrain bounds (17 December 2026)
+
+The GOG 1.1 archive identified above supplies the inputs for a generated
+square buffer. The loader reserves the output first and copies only the
+smaller input grids into the remainder of that allocation. This rules out
+reading the first square of file bytes as a completed height field.
+
+#### File offsets and loader evidence
+
+Let H be the first byte after the name terminator and P = H + 28.
+Offsets in this table are decimal unless prefixed by 0x. Runtime offsets
+are relative to the SCAPE object.
+
+| File range, end excluded | Runtime destination and evidence |
+| --- | --- |
+| [0, 4), [4, H) | Four 0x88 bytes and a NUL-terminated name with fewer than 80 bytes before NUL (0x431BE0–0x431C2D). |
+| [H, P) | Seven unaligned little-endian 32-bit fields copied to +0x54, +0x58 (depth), +0x5C, +0x60, +0x64, +0x68 (N) and +0x94 (M) at 0x431C2F–0x431C5B. The verifier leaves four values opaque. |
+| [P, P + N²) | Byte grid at +0x6C, copied at 0x431CE5. |
+| [P + N², T) where T = P + 3N² | Two bytes per grid point at +0x70, copied at 0x431CFD. 0x431E04–0x431E35 uses signed bytes when adjusting grid values. |
+| [T, T + 320) | Copies of 256, 32 and 32 bytes into +0xBC, +0x74 and +0x9C at 0x431D1C, 0x431D31 and 0x431D46. |
+| [T + 320, T + 324) | Four 0x99 bytes observed on exact fits. The local check requires this marker. The traced loader releases its source after the last copy without checking the marker. |
+
+At 0x431C7E–0x431CDD the allocation is M² + 3N² bytes. The pointers
+at +0x98, +0x6C and +0x70 start at offsets 0, M² and M² + N².
+The second input ends exactly at the allocation boundary. Separate
+scratch requests at 0x42F551–0x42F589 are 16L and L² bytes for L = 2N − 3.
+
+#### Independent bounds checks
+
+The loops at 0x42FAD4–0x42FC07 visit odd scratch centers from 1 through
+L − 2 on both axes. Their immediate neighbors fit [0, L − 1]. This gives
+N − 2 origins per axis spaced by 2^(depth + 1). All observed depths are
+3. At 0x42FD3C–0x42FDBD and the four calls at 0x431349, 0x43154D,
+0x43176C and 0x43199D, each recursion level advances either axis by zero
+or its current power of two. Enumerating origins 16k + a + b + c for
+0 ≤ k < N − 2, a in {0, 8}, b in {0, 4}, c in {0, 2} gave every even
+origin through M − 3. The 3×3 base write at 0x42FCCA–0x42FD34 ends at
+most at (M − 1, M − 1). Thus M = 16(N − 2) + 1 fits exactly.
+
+The sampler is a separate check. At 0x431C61–0x431C7C the shift counts
+halvings of M >> 6 until at most one remains. 0x432050–0x432095 masks
+each coordinate to six bits, shifts left and caps at M − 1. Enumerating
+all 4,096 masked pairs per size gave these inclusive offsets from +0x98.
+
+| N | M | Shift | Maximum sample | Last output byte | Total allocation | Ordinary resources |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10 | 129 | 1 | 16,380 | 16,640 | 16,941 | 8 |
+| 18 | 257 | 2 | 65,016 | 66,048 | 67,021 | 7 |
+| 34 | 513 | 3 | 259,056 | 263,168 | 266,637 | 0 |
+
+Run `python3 -m tools.verify_local /path/to/data --scapes` on the pinned
+installation. All 15 ordinary resources passed. Applying the same
+`check_scape` to every SCAPE*.DAT entry in CYBDATA1.RBX gave 25 exact
+fits out of 27. Neither exception occurs among the 23 ordinary selectors.
+
+| Entry | Observation | SHA-256 |
+| --- | --- | --- |
+| SCAPE14.DAT | 1,308 bytes. T = 1,016. The marker begins 32 bytes early. The final copy would extend 28 bytes past the entry. | `45399d57599174b7f9e33f9eb0347a83d4d42e600bd9d9daa1b0354a18c42c75` |
+| SCAPE15.DAT | 670 bytes. T = 345. One extra zero precedes the marker. | `bcfc65b3ee1d70b92f9fd5c086aad2bbebefe9ae6362c4baa940081a665ac134` |
+
+Both layouts are rejected. Their intended use remains unknown. These
+checks cover source extents, allocation sizes, subdivision output and
+sampling bounds for the observed shapes. They do not validate every
+generator input or establish a safe general decoder.
+
+QS012 load remains unconfirmed. Dimensions, origin, ordering and stagger
+remain PARTIAL for that scenario. Landmarks remain UNVERIFIED. Next check
+whether saved battle state preserves the world and timing inputs together
+with a generated map. Stop before assigning QS012 coordinates without
+matching provenance and independent landmarks. Desktop interaction was
+NOT RUN due to unreliable guest input. Original comparison remains PARTIAL
+and owner/device testing remains DEFERRED until February 2027.

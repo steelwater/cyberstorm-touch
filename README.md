@@ -140,3 +140,8 @@ With a full GOG 1.1 installation, run
 `python3 -m tools.verify_local /path/to/data --quickstarts` to check the
 distributed CBS and CBM files against the original inventory. This reads the
 file headers, lengths and trailers and verifies SHA-256 checksums.
+
+Run `python3 -m tools.verify_local /path/to/data --scapes` to check the
+SCAPE layouts referenced by ordinary GOG 1.1 worlds. It reports resource
+counts by calculated allocation size without generating terrain. See the
+[research notes](docs/research/milestone-4.md) for scope and exceptions.
