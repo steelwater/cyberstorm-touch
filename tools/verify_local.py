@@ -47,6 +47,44 @@ def verify_quickstarts(root):
     return counts
 
 
+def check_scape(data):
+    """Validate the observed GOG 1.1 layout without allocating terrain."""
+    end = data.find(b'\0', 4, 84)
+    if data[:4] != b'\x88' * 4 or end < 0 or len(data) < end + 1 + 28:
+        raise ValueError('invalid SCAPE header')
+    header = end + 1
+    _, depth, _, _, _, grid, side = struct.unpack_from('<7I', data, header)
+    # Only the observed depth and grid sizes support this subdivision proof.
+    if depth != 3 or grid not in (10, 18, 34):
+        raise ValueError('unsupported SCAPE subdivision')
+    span = 1 << (depth + 1)
+    if side != (grid - 2) * span + 1:
+        raise ValueError('SCAPE output does not fit subdivision')
+    payload_end = header + 28 + 3 * grid**2 + 256 + 32 + 32
+    if len(data) != payload_end + 4 or data[payload_end:] != b'\x99' * 4:
+        raise ValueError('invalid SCAPE extent or trailer')
+    return side**2 + 3 * grid**2
+
+
+def verify_scapes(root):
+    """Check only resources referenced by the 23 ordinary world records."""
+    with Installation(root) as installation:
+        archive = installation.archive('CYBDATA1.RBX')
+        worlds = archive.read('WORLDS.DAT')
+        if len(worlds) != 2608:
+            raise ValueError('unexpected WORLDS.DAT length')
+        selectors = {worlds[104 * index + 15] for index in range(23)}
+        sizes = {}
+        for number in sorted(selectors):
+            name = f'SCAPE{number}.DAT'
+            try:
+                size = check_scape(archive.read(name))
+            except ValueError as error:
+                raise ValueError(f'{name}: {error}') from error
+            sizes[size] = sizes.get(size, 0) + 1
+    return dict(resources=len(selectors), counts_by_allocation_bytes=sizes)
+
+
 def verify(root):
     started = time.perf_counter()
     wrapped = palettes = fonts = resources = 0
@@ -98,11 +136,18 @@ def verify(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
-    parser.add_argument('--quickstarts', action='store_true',
-                        help='check only the distributed GOG 1.1 CBS and CBM files')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--quickstarts', action='store_true',
+                      help='check only the distributed GOG 1.1 CBS and CBM files')
+    mode.add_argument('--scapes', action='store_true',
+                      help='check SCAPE bounds for ordinary GOG 1.1 worlds')
     args = parser.parse_args()
     try:
-        check = verify_quickstarts if args.quickstarts else verify
+        check = verify
+        if args.quickstarts:
+            check = verify_quickstarts
+        elif args.scapes:
+            check = verify_scapes
         print(json.dumps(check(args.directory), indent=2))
     except (OSError, ValueError) as error:
         parser.exit(1, f'verify_local: {error}\n')

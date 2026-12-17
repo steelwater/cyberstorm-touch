@@ -712,3 +712,160 @@ landmarks. Dimensions, origin, ordering, stagger and landmarks remain
 UNVERIFIED. Explicit guest load remains unconfirmed. Desktop interaction
 was NOT RUN due to the previous input failure. Original comparison is PARTIAL.
 Owner testing is DEFERRED until February 2027.
+
+### Issue #13 — post-load terrain initialization (15 December 2026)
+
+The quick-start filename alone cannot identify a battlefield. The traced
+path selects a world separately and builds terrain from a SCAPE resource
+with clock-derived random state. Explicit QS012 guest load is **unconfirmed**.
+This trace uses the GOG 1.1 CSTORM.EXE and QSTART/QS012.CBS identified
+above. Addresses are executable virtual addresses. Field offsets are hex.
+
+| Stage | Evidence and cross-check |
+| --- | --- |
+| Menu | 0x41D0CF–0x41D17C writes independent selections at +54 and +58. Calls at 0x402688 and 0x405163 pass the record starting at +4C. Its +0C formats the filename, while +08 is read at 0x44108B after loading. |
+| Mission | 0x4410E9–0x441185 splits an ordinary world index into system and planet, initializes the slot at state +320 and selects slot 9. At 0x452591 the slot address agrees because 8 + 9 × 0x58 = 0x320. The file index is stored separately at slot +34. |
+| World | 0x465726–0x465734 and 0x4654CC–0x465513 both recover the flat index from the system base and planet. 0x43B74C reads WORLDS.DAT and copies 104 bytes at 104 × index on the ordinary path. The special case for 99 is excluded. |
+| Timing | 0x46554C stores GetTickCount() + 1 at slot +14 via 0x47ABC0 and import 0x515244. 0x45267A calls 0x462E3C, which copies 22 words of four bytes each to context +04. At 0x462EEE–0x462EFC context +18 accompanies world 0x4C9234 and map 0x4D3594 into 0x434770. |
+| Terrain | 0x434783 adds 0x45 to the timing input and stores it at 0x51445C. World +04 feeds 0x4336D0. Byte +0F selects SCAPE by number. Values below 99 take 0x431F40 then 0x432100, others take 0x432160. Both paths format scape%d.dat, call 0x431BA0 (signature check at 0x431BE0) and invoke 0x42F540. |
+| Sampling | Both paths pass the random state to helpers (0x431FD5 and 0x432211). On the lower path a conditional loop writes to buffer +98 at 0x43200D. 0x432050 samples that buffer using scaled, bounded coordinates with x as the major axis. 0x43482D–0x43486C halves doubled y before sampling and writes the upper three sample bits to runtime cell byte +01. |
+
+The two storage orders matter. The sampling buffer uses x × side + row.
+The destination advances **x first**. Neither establishes serialized CBS
+cell order. The timing input can affect generation, but the trace does
+not establish which landmarks change between runs.
+
+#### Reproduce the resource checks
+
+GOG 1.1 CYBDATA1.RBX SHA-256
+`9d1f0dd01b8a957e71b65bca22057cd76afc3d7111002e58f2b4114970712538`.
+Run from the checkout with the local installation. The system counts at
+0x4A3C54 cover 23 ordinary indices. The remaining bytes of WORLDS.DAT
+are outside this check. All 23 ordinals matched and all 15 distinct
+resource names resolved with the expected signature.
+
+```python
+from hashlib import sha256
+from cyberstorm.installation import Installation
+
+with Installation("local-research/gog-1.1") as game:
+    archive = game.archive("CYBDATA1.RBX")
+    worlds = archive.read("WORLDS.DAT")
+    assert len(worlds) == 2608
+    assert sha256(worlds).hexdigest() == "f1e787e5da89a274ec707181cca6c2d6b47db3d33e93dde32c351804754f3923"
+    selectors = set()
+    for index in range(23):
+        start = 104 * index
+        assert int.from_bytes(worlds[start+4:start+8], "little") == index
+        selectors.add(worlds[start+15])
+    assert len(selectors) == 15
+    for number in selectors:
+        assert archive.read(f"SCAPE{number}.DAT")[:4] == b"\x88" * 4
+```
+
+#### Runtime geometry and QS012 limits
+
+0x44B1B8–0x44B1C4 passes radius 31 for 0x4D3594. 0x42AE35–0x42AEC8
+derives span 63, shift 6, stride 64 and count 4032. The fill loop at
+0x4347E1–0x434878 visits 12-byte slots 1 through 4031. For each index
+`i`, 0x42B290 gives `x = (i - 1) & 63`, `row = (i - 1) >> 6` and
+`y = 2 * row + (x & 1)`. With absolute differences dx and dy from
+(31, 63), 0x42B230 returns zero when `max(dx, (dx + dy) // 2) > 31`.
+Otherwise it returns `1 + x + 64 * (y >> 1)`.
+
+Enumerating that range and checking the inverse returned 2,977 in-radius
+slots, matching 1 + 3 × 31 × 32. The center round-tripped at 2016.
+Slots 32 and 4000 give (31, 1) and (31, 125) in doubled coordinates.
+These are arithmetic checks only.
+
+| QS012 question | Status | Verified runtime evidence and missing link |
+| --- | --- | --- |
+| Dimensions | PARTIAL | Radius 31 and padded stride 64 at initialization. No captured QS012 instance. |
+| Origin | PARTIAL | Slot 1 maps to (0, 0) outside the mask. Screen orientation unknown. |
+| Record order | PARTIAL | Runtime slots advance across rows. No serialized QS012 cell array identified. |
+| Column stagger | PARTIAL | Odd columns add one doubled unit. Screen direction unconfirmed. |
+| Landmarks | UNVERIFIED | No world and timing input paired with observed terrain. |
+
+Next trace the SCAPE header reads at 0x431BA0 through the allocation
+of the sampled buffer. Check offsets and size bounds against every
+referenced resource before adding a reader. Stop before attaching any
+map to QS012 without a confirmed selection, matching generation state
+and independent landmarks on both parities and a boundary.
+
+Local checks passed for 90 tests, compilation and 14 CBS plus 131 CBM
+envelopes and digests. Desktop interaction was NOT RUN because guest input
+remains unreliable. Original comparison is PARTIAL. Owner/device testing
+is DEFERRED until February 2027.
+
+### Issue #13 — SCAPE layout and terrain bounds (17 December 2026)
+
+The GOG 1.1 archive identified above supplies the inputs for a generated
+square buffer. The loader reserves the output first and copies only the
+smaller input grids into the remainder of that allocation. This rules out
+reading the first square of file bytes as a completed height field.
+
+#### File offsets and loader evidence
+
+Let H be the first byte after the name terminator and P = H + 28.
+Offsets in this table are decimal unless prefixed by 0x. Runtime offsets
+are relative to the SCAPE object.
+
+| File range, end excluded | Runtime destination and evidence |
+| --- | --- |
+| [0, 4), [4, H) | Four 0x88 bytes and a NUL-terminated name with fewer than 80 bytes before NUL (0x431BE0–0x431C2D). |
+| [H, P) | Seven unaligned little-endian 32-bit fields copied to +0x54, +0x58 (depth), +0x5C, +0x60, +0x64, +0x68 (N) and +0x94 (M) at 0x431C2F–0x431C5B. The verifier leaves four values opaque. |
+| [P, P + N²) | Byte grid at +0x6C, copied at 0x431CE5. |
+| [P + N², T) where T = P + 3N² | Two bytes per grid point at +0x70, copied at 0x431CFD. 0x431E04–0x431E35 uses signed bytes when adjusting grid values. |
+| [T, T + 320) | Copies of 256, 32 and 32 bytes into +0xBC, +0x74 and +0x9C at 0x431D1C, 0x431D31 and 0x431D46. |
+| [T + 320, T + 324) | Four 0x99 bytes observed on exact fits. The local check requires this marker. The traced loader releases its source after the last copy without checking the marker. |
+
+At 0x431C7E–0x431CDD the allocation is M² + 3N² bytes. The pointers
+at +0x98, +0x6C and +0x70 start at offsets 0, M² and M² + N².
+The second input ends exactly at the allocation boundary. Separate
+scratch requests at 0x42F551–0x42F589 are 16L and L² bytes for L = 2N − 3.
+
+#### Independent bounds checks
+
+The loops at 0x42FAD4–0x42FC07 visit odd scratch centers from 1 through
+L − 2 on both axes. Their immediate neighbors fit [0, L − 1]. This gives
+N − 2 origins per axis spaced by 2^(depth + 1). All observed depths are
+3. At 0x42FD3C–0x42FDBD and the four calls at 0x431349, 0x43154D,
+0x43176C and 0x43199D, each recursion level advances either axis by zero
+or its current power of two. Enumerating origins 16k + a + b + c for
+0 ≤ k < N − 2, a in {0, 8}, b in {0, 4}, c in {0, 2} gave every even
+origin through M − 3. The 3×3 base write at 0x42FCCA–0x42FD34 ends at
+most at (M − 1, M − 1). Thus M = 16(N − 2) + 1 fits exactly.
+
+The sampler is a separate check. At 0x431C61–0x431C7C the shift counts
+halvings of M >> 6 until at most one remains. 0x432050–0x432095 masks
+each coordinate to six bits, shifts left and caps at M − 1. Enumerating
+all 4,096 masked pairs per size gave these inclusive offsets from +0x98.
+
+| N | M | Shift | Maximum sample | Last output byte | Total allocation | Ordinary resources |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10 | 129 | 1 | 16,380 | 16,640 | 16,941 | 8 |
+| 18 | 257 | 2 | 65,016 | 66,048 | 67,021 | 7 |
+| 34 | 513 | 3 | 259,056 | 263,168 | 266,637 | 0 |
+
+Run `python3 -m tools.verify_local /path/to/data --scapes` on the pinned
+installation. All 15 ordinary resources passed. Applying the same
+`check_scape` to every SCAPE*.DAT entry in CYBDATA1.RBX gave 25 exact
+fits out of 27. Neither exception occurs among the 23 ordinary selectors.
+
+| Entry | Observation | SHA-256 |
+| --- | --- | --- |
+| SCAPE14.DAT | 1,308 bytes. T = 1,016. The marker begins 32 bytes early. The final copy would extend 28 bytes past the entry. | `45399d57599174b7f9e33f9eb0347a83d4d42e600bd9d9daa1b0354a18c42c75` |
+| SCAPE15.DAT | 670 bytes. T = 345. One extra zero precedes the marker. | `bcfc65b3ee1d70b92f9fd5c086aad2bbebefe9ae6362c4baa940081a665ac134` |
+
+Both layouts are rejected. Their intended use remains unknown. These
+checks cover source extents, allocation sizes, subdivision output and
+sampling bounds for the observed shapes. They do not validate every
+generator input or establish a safe general decoder.
+
+QS012 load remains unconfirmed. Dimensions, origin, ordering and stagger
+remain PARTIAL for that scenario. Landmarks remain UNVERIFIED. Next check
+whether saved battle state preserves the world and timing inputs together
+with a generated map. Stop before assigning QS012 coordinates without
+matching provenance and independent landmarks. Desktop interaction was
+NOT RUN due to unreliable guest input. Original comparison remains PARTIAL
+and owner/device testing remains DEFERRED until February 2027.
